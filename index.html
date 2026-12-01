@@ -1,0 +1,443 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EduSafe Simulator — Модуль 2. Права доступа</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/css/styles.css">
+<script type="module" src="assets/js/app.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#sandbox-main">К рабочей области</a>
+
+<header class="app-header">
+  <div class="header-row">
+    <div class="brand">
+      <span class="brand__mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+          <rect x="3" y="3" width="18" height="18" rx="3"></rect>
+          <rect x="7" y="7" width="4" height="4" rx="1"></rect>
+          <rect x="13" y="7" width="4" height="4" rx="1"></rect>
+          <rect x="7" y="13" width="10" height="4" rx="1"></rect>
+        </svg>
+      </span>
+      <span class="brand__name">EduSafe</span>
+    </div>
+
+    <p class="breadcrumb">Linux-администрирование <span aria-hidden="true">›</span> Модуль 2</p>
+
+    <div class="header-actions">
+      <button type="button" id="search-toggle" class="icon-btn" aria-label="Открыть поиск по шагам" aria-expanded="false">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+          <circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path>
+        </svg>
+      </button>
+      <div class="search-wrap" id="search-wrap">
+        <svg class="icon search-wrap__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+          <circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path>
+        </svg>
+        <input id="search-input" type="search" placeholder="Поиск шагов" aria-label="Поиск по шагам" autocomplete="off">
+        <kbd class="kbd">Ctrl+K</kbd>
+      </div>
+      <button type="button" id="state-toggle" class="demo-toggle" aria-label="Переключить демо-состояние">Демо: пусто</button>
+      <span class="avatar" role="img" aria-label="Ученик АК">АК</span>
+    </div>
+  </div>
+
+  <div class="header-row header-row--status">
+    <span class="sandbox-badge"><span class="sandbox-badge__dot" aria-hidden="true"></span>ПЕСОЧНИЦА</span>
+    <span id="demo-badge" class="demo-badge" hidden><span class="demo-badge__dot" aria-hidden="true"></span>ДЕМО-РЕЖИМ</span>
+    <div id="progress-wrap" class="progress" role="progressbar" aria-label="Прогресс модуля" aria-valuemin="0" aria-valuemax="7" aria-valuenow="2">
+      <span class="progress__caption">Шаги</span>
+      <span class="progress__track"><span id="module-progress" class="progress__fill"></span></span>
+      <span id="progress-label" class="progress__value">3/7</span>
+    </div>
+    <p class="header-note">Изолированная ВМ · синтетические данные · без сети</p>
+  </div>
+</header>
+
+<div id="restore-banner" class="restore-banner" role="status" aria-live="polite" hidden>
+  <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+    <path d="M4 12a8 8 0 1 0 3-6.2"></path><path d="M4 4v5h5"></path>
+  </svg>
+  <p><strong>Продолжить с места, где вы остановились?</strong> Сохранённые шаги, снимки и подсказки на месте.</p>
+  <button type="button" id="restore-continue" class="btn btn--primary">Продолжить</button>
+  <button type="button" id="restore-restart" class="btn btn--secondary">Начать заново</button>
+</div>
+
+<main id="sandbox-main" class="workspace">
+  <nav class="step-rail" aria-label="Шаги модуля">
+    <div class="rail-head">
+      <h2 class="rail-title">Маршрут обучения</h2>
+      <span class="rail-count">7 шагов</span>
+    </div>
+    <ol id="step-list" class="step-list"></ol>
+    <p class="rail-foot">Линия показывает путь. Можно вернуться к любому шагу.</p>
+  </nav>
+
+  <section class="work-area" aria-labelledby="task-title">
+    <div class="task-card">
+      <div class="task-card__top">
+        <span class="task-card__tag">Текущая задача</span>
+        <span class="task-card__num" id="task-num">03 / 07</span>
+      </div>
+      <h1 id="task-title">Задача 3. Закройте конфиг от чужих прав</h1>
+      <p id="task-goal" class="task-card__goal">Оставьте чтение владельцу и группе.</p>
+      <code class="task-card__path" id="task-path">/etc/app/config.yaml</code>
+    </div>
+
+    <section class="terminal" aria-label="Терминал изолированной ВМ">
+      <div class="terminal__bar">
+        <span class="terminal__dots" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span>student@sandbox · VM-изоляция</span>
+        <span class="terminal__badge">только внутри</span>
+      </div>
+      <div id="terminal-log" class="terminal__log" role="log" aria-live="polite" aria-label="Вывод терминала"></div>
+      <div id="terminal-skeleton" class="terminal__skeleton" hidden>
+        <span class="skeleton-line skeleton-line--w60"></span>
+        <span class="skeleton-line skeleton-line--w80"></span>
+        <span class="skeleton-line skeleton-line--w45"></span>
+        <p id="loading-text" class="loading-text" role="status" aria-live="polite"></p>
+      </div>
+      <form id="command-form" class="terminal__form" autocomplete="off">
+        <label class="sr-only" for="command-input">Команда для терминала</label>
+        <span class="prompt" aria-hidden="true">student@sandbox:~$</span>
+        <input id="command-input" type="text" spellcheck="false" autocomplete="off" placeholder="Введите команду">
+        <button type="submit" class="btn btn--primary">Выполнить</button>
+      </form>
+    </section>
+
+    <section id="consequence" class="consequence" hidden aria-label="Что произошло бы в реальной системе" aria-live="polite">
+      <div class="consequence__head">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+          <path d="M12 3l9 17H3l9-17z"></path><path d="M12 9v5"></path><circle cx="12" cy="17" r=".6" fill="currentColor" stroke="none"></circle>
+        </svg>
+        <h2>Что произошло бы в реальной системе</h2>
+      </div>
+      <p id="consequence-real"></p>
+      <p id="consequence-safe" class="consequence__safe">Здесь это безопасно: ВМ будет восстановлена.</p>
+      <button type="button" id="rollback-inline" class="btn btn--ghost">Откат снимка</button>
+    </section>
+
+    <div id="state-panel" class="state-panel">
+      <div id="empty-panel" class="state-card state-card--empty">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+          <path d="M4 17l6-6-6-6"></path><path d="M12 19h8"></path>
+        </svg>
+        <div>
+          <h2>Песочница готова</h2>
+          <p>Сеть изолирована, данные синтетические. Введите первую команду.</p>
+        </div>
+        <button type="button" id="empty-cta" class="btn btn--primary">Введите первую команду</button>
+      </div>
+
+      <div id="success-panel" class="state-card state-card--success" hidden>
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+          <circle cx="12" cy="12" r="9"></circle><path d="M8 12.5l2.5 2.5L16 9.5"></path>
+        </svg>
+        <div>
+          <h2>Шаг пройден</h2>
+          <p>Права и владелец совпадают с задачей.</p>
+          <span class="state-card__track"><span class="state-card__fill"></span></span>
+        </div>
+        <button type="button" id="next-step" class="btn btn--primary">Следующий шаг</button>
+      </div>
+    </div>
+
+    <div class="action-bar" aria-label="Действия">
+      <button type="button" id="check-btn" class="btn btn--primary btn--wide">Проверить</button>
+      <button type="button" id="hint-btn" class="btn btn--secondary">Подсказка 1/4</button>
+      <button type="button" id="rollback-btn" class="btn btn--secondary">Откат</button>
+    </div>
+
+    <section id="check-result" class="check-result" hidden aria-live="polite" aria-label="Результат проверки шага">
+      <div class="check-result__head">
+        <h2 id="check-title">Сравнение с задачей</h2>
+        <span id="check-badge" class="check-badge">ожидалось / получилось</span>
+      </div>
+      <div id="check-rows" class="check-rows"></div>
+      <p id="check-note" class="check-note"></p>
+    </section>
+  </section>
+
+  <aside class="side-panel" aria-label="Подсказки и безопасность">
+    <details class="panel hint-panel" open data-keep-open="true">
+      <summary><span class="summary__icon" aria-hidden="true">◇</span>Бюджет подсказок <span id="hint-counter" class="counter">1/4</span></summary>
+      <div class="panel__body">
+        <div id="hint-list" class="hint-list"></div>
+        <button type="button" id="hint-more" class="btn btn--ghost btn--block">Показать ещё</button>
+      </div>
+    </details>
+
+    <details class="panel snapshot-panel" open>
+      <summary><span class="summary__icon" aria-hidden="true">◫</span>Снимок среды</summary>
+      <div class="panel__body">
+        <div class="snapshot-card">
+          <div class="snapshot-card__top">
+            <span id="snapshot-label" class="snapshot-card__title">Снимок среды #3 доступен</span>
+            <span class="snapshot-card__pill">готов</span>
+          </div>
+          <p id="snapshot-time" class="snapshot-card__time">Автосохранение 12:07</p>
+          <p id="snapshot-details" class="snapshot-card__details">Права 644 · владелец root:app</p>
+          <button type="button" id="snapshot-rollback" class="btn btn--secondary btn--block">Откат в 1 клик</button>
+        </div>
+      </div>
+    </details>
+
+    <details class="panel safety-panel" open>
+      <summary><span class="summary__icon" aria-hidden="true">◈</span>Чек-лист безопасности</summary>
+      <div class="panel__body">
+        <ul class="safety-list">
+          <li class="safety-indicator"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3z"></path></svg><span>Сеть изолирована</span></li>
+          <li class="safety-indicator"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><ellipse cx="12" cy="6" rx="8" ry="3"></ellipse><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6"></path></svg><span>Данные — синтетика</span></li>
+          <li class="safety-indicator"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M5.6 5.6l12.8 12.8"></path></svg><span>Прод недоступен</span></li>
+        </ul>
+        <button type="button" id="stop-frame-open" class="link-btn">Стоп-кадр правила <span aria-hidden="true">↗</span></button>
+        <button type="button" id="reset-env" class="btn btn--ghost btn--block">Сбросить среду</button>
+      </div>
+    </details>
+
+    <details class="panel timeline-panel" open>
+      <summary><span class="summary__icon" aria-hidden="true">◷</span>История действий</summary>
+      <div class="panel__body">
+        <ol id="timeline-list" class="action-timeline" role="log" aria-label="История действий сессии"></ol>
+      </div>
+    </details>
+
+    <details class="panel preparation-panel" open>
+      <summary><span class="summary__icon" aria-hidden="true">▤</span>Подготовка к модулю</summary>
+      <div class="panel__body">
+        <div class="preparation-progress">
+          <div class="preparation-progress__head">
+            <span>Готовность</span>
+            <strong id="preparation-value">0%</strong>
+          </div>
+          <div class="preparation-progress__track"><span id="preparation-fill" class="preparation-progress__fill"></span></div>
+        </div>
+        <ul class="preparation-stats">
+          <li><span>Теоретические карточки</span><strong id="prep-theory">0/2</strong></li>
+          <li><span>Выполнено шагов</span><strong id="prep-steps">2/7</strong></li>
+          <li><span>Использовано подсказок</span><strong id="prep-hints">0</strong></li>
+          <li><span>Сделано откатов</span><strong id="prep-rollbacks">0</strong></li>
+        </ul>
+        <div id="theory-list" class="theory-list"></div>
+      </div>
+    </details>
+
+    <details class="panel settings-panel" open>
+      <summary><span class="summary__icon" aria-hidden="true">⚙</span>Настройки</summary>
+      <div class="panel__body">
+        <button type="button" id="clear-data-side" class="btn btn--secondary btn--block">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+            <path d="M4 7h16"></path><path d="M9 7V4h6v3"></path><path d="M6 7l1 13h10l1-13"></path><path d="M10 11v5M14 11v5"></path>
+          </svg>
+          Сбросить учебные данные
+        </button>
+      </div>
+    </details>
+
+    <section class="independence-meter" aria-label="Метрика самостоятельности">
+      <div class="independence-meter__head">
+        <h2>Самостоятельность</h2>
+        <strong id="independence-value">78%</strong>
+      </div>
+      <div class="independence-meter__track"><span id="independence-fill" class="independence-meter__fill"></span></div>
+      <p id="independence-note">5 шагов без решения</p>
+    </section>
+  </aside>
+</main>
+
+<footer class="status-bar">
+  <span id="footer-snapshot">Снимок #3 · готов</span>
+  <span id="footer-autosave">Автосохранение 12:07</span>
+  <span id="footer-experiments">Экспериментов за шаг: 1 (безопасно)</span>
+  <span id="storage-warning" class="storage-warning" role="status" hidden>Сохранение недоступно, прогресс не будет сохранён после закрытия вкладки</span>
+  <button type="button" id="demo-status-trigger" class="demo-status-trigger icon-btn" aria-label="Открыть демо-панель">
+    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+      <rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="M3 9h18"></path><path d="M8 5l2 4M14 5l2 4"></path>
+    </svg>
+  </button>
+  <button type="button" id="clear-data-footer" class="status-action" aria-label="Сбросить учебные данные">
+    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+      <path d="M4 7h16"></path><path d="M9 7V4h6v3"></path><path d="M6 7l1 13h10l1-13"></path><path d="M10 11v5M14 11v5"></path>
+    </svg>
+    <span>Сбросить учебные данные</span>
+  </button>
+  <span class="status-bar__mode">Анонимный режим · без синхронизации</span>
+</footer>
+
+<dialog id="stop-frame" class="stop-frame" aria-labelledby="stop-frame-title">
+  <div class="stop-frame__body">
+    <span class="stop-frame__mark" aria-hidden="true">◎</span>
+    <h2 id="stop-frame-title">Стоп-кадр правила</h2>
+    <p class="stop-frame__lead">3 эксперимента с одним правилом. Давайте разберём его спокойно.</p>
+    <div class="stop-frame__rule">
+      <strong>Правило прав доступа</strong>
+      <p>Не открывайте конфиг на запись всем. Здесь можно проверить последствие и вернуться к снимку — ничего не сломано.</p>
+    </div>
+    <button type="button" id="stop-frame-close" class="btn btn--primary btn--wide">Понял, продолжить</button>
+  </div>
+</dialog>
+
+<div id="popover-overlay" class="modal-overlay" hidden></div>
+<section id="step-details-popover" class="step-details-popover" role="dialog" aria-labelledby="step-details-title" aria-modal="false" hidden>
+  <div class="popover-head">
+    <h2 id="step-details-title">Детали шага</h2>
+    <button type="button" id="step-details-close" class="icon-btn" aria-label="Закрыть детали шага">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+        <path d="M6 6l12 12M18 6L6 18"></path>
+      </svg>
+    </button>
+  </div>
+  <div id="step-details-body" class="popover-body"></div>
+</section>
+
+<dialog id="reset-env-modal" class="modal" aria-labelledby="reset-env-title" aria-describedby="reset-env-text">
+  <div class="modal__body">
+    <h2 id="reset-env-title">Сбросить среду?</h2>
+    <p id="reset-env-text">Вся история команд и снапшоты этого модуля будут удалены. Это не повлияет на вашу метрику самостоятельности.</p>
+    <div class="modal__actions">
+      <button type="button" id="reset-env-cancel" class="btn btn--ghost">Отмена</button>
+      <button type="button" id="reset-env-confirm" class="btn btn--danger">Сбросить</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="clear-all-modal" class="modal" aria-labelledby="clear-all-title" aria-describedby="clear-all-text">
+  <div class="modal__body">
+    <h2 id="clear-all-title">Удалить все учебные данные?</h2>
+    <p id="clear-all-text">Это действие нельзя отменить. История, снапшоты и метрики вернутся к исходному состоянию.</p>
+    <div class="modal__actions">
+      <button type="button" id="clear-all-cancel" class="btn btn--ghost">Отмена</button>
+      <button type="button" id="clear-all-confirm" class="btn btn--danger">Удалить данные</button>
+    </div>
+  </div>
+</dialog>
+
+<button type="button" id="demo-trigger" class="demo-trigger icon-btn" aria-label="Открыть демо-панель" aria-expanded="false" hidden>
+  <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+    <rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="M3 9h18"></path><path d="M8 5l2 4M14 5l2 4"></path>
+  </svg>
+</button>
+
+<section id="demo-panel" class="demo-panel" aria-label="Демо-панель" hidden>
+  <header class="demo-panel__head">
+    <div class="demo-panel__title">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+        <rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="M3 9h18"></path><path d="M8 5l2 4M14 5l2 4"></path>
+      </svg>
+      <h2>Демо-режим</h2>
+    </div>
+    <button type="button" id="demo-panel-close" class="icon-btn demo-panel__close" aria-label="Свернуть демо-панель">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+        <path d="M6 9l6 6 6-6"></path>
+      </svg>
+    </button>
+  </header>
+  <p class="demo-panel__note">Демонстрационные действия не попадают в сессию ученика.</p>
+
+  <details class="demo-section" data-section="states" open>
+    <summary class="demo-section-header" aria-expanded="true">
+      <span>1. Состояния интерфейса</span>
+      <svg class="icon demo-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
+    </summary>
+    <div class="demo-section-content">
+      <div class="demo-chips" role="group" aria-label="Состояние интерфейса">
+        <button type="button" class="demo-chip" data-demo-state="loading">Loading</button>
+        <button type="button" class="demo-chip" data-demo-state="error">Error</button>
+        <button type="button" class="demo-chip" data-demo-state="empty">Empty</button>
+        <button type="button" class="demo-chip" data-demo-state="success">Success</button>
+        <button type="button" class="demo-chip" data-demo-state="active">Active</button>
+      </div>
+      <button type="button" id="demo-state-reset" class="demo-btn demo-btn--block">Сбросить состояние</button>
+    </div>
+  </details>
+
+  <details class="demo-section" data-section="nav">
+    <summary class="demo-section-header" aria-expanded="false">
+      <span>2. Навигация по шагам</span>
+      <svg class="icon demo-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
+    </summary>
+    <div class="demo-section-content">
+      <label class="demo-field">
+        <span>Шаг модуля</span>
+        <select id="demo-step-select" class="demo-select">
+          <option value="0">1. Осмотритесь</option>
+          <option value="1">2. Прочитайте конфиг</option>
+          <option value="2">3. Закройте конфиг от чужих прав</option>
+          <option value="3">4. Назначьте владельца</option>
+          <option value="4">5. Проверьте результат</option>
+          <option value="5">6. Сверьте права</option>
+          <option value="6">7. Подведите итог</option>
+        </select>
+      </label>
+      <div class="demo-row">
+        <button type="button" id="demo-step-prev" class="demo-btn">◀ Предыдущий</button>
+        <button type="button" id="demo-step-next" class="demo-btn">Следующий ▶</button>
+      </div>
+      <label class="demo-check">
+        <input type="checkbox" id="demo-animate" checked>
+        <span>Анимировать переход</span>
+      </label>
+      <button type="button" id="demo-run-all" class="demo-btn demo-btn--block">Пройти все шаги автоматически</button>
+    </div>
+  </details>
+
+  <details class="demo-section" data-section="hints">
+    <summary class="demo-section-header" aria-expanded="false">
+      <span>3. Подсказки и метрики</span>
+      <svg class="icon demo-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
+    </summary>
+    <div class="demo-section-content">
+      <label class="demo-field">
+        <span>Уровень подсказки: <strong id="demo-hint-value">1</strong></span>
+        <input type="range" id="demo-hint-range" class="demo-slider" min="1" max="4" step="1" value="1">
+      </label>
+      <label class="demo-field">
+        <span>Самостоятельность: <strong id="demo-independence-value">0%</strong></span>
+        <input type="range" id="demo-independence-range" class="demo-slider" min="0" max="100" step="1" value="0">
+      </label>
+      <label class="demo-check">
+        <input type="checkbox" id="demo-lock-metric" checked>
+        <span>Заблокировать уменьшение метрики</span>
+      </label>
+      <button type="button" id="demo-reset-metric" class="demo-btn demo-btn--block">Сбросить метрику</button>
+    </div>
+  </details>
+
+  <details class="demo-section" data-section="errors">
+    <summary class="demo-section-header" aria-expanded="false">
+      <span>4. Ошибки и стоп-кадр</span>
+      <svg class="icon demo-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
+    </summary>
+    <div class="demo-section-content">
+      <button type="button" id="demo-danger" class="demo-btn demo-btn--block">Симулировать опасную команду</button>
+      <p class="demo-counter">Опасных паттернов подряд: <strong id="demo-danger-count">0</strong></p>
+      <button type="button" id="demo-danger-trigger" class="demo-btn demo-btn--block">Триггерить стоп-кадр правила</button>
+      <button type="button" id="demo-danger-reset" class="demo-btn demo-btn--block">Сбросить счётчик опасных паттернов</button>
+    </div>
+  </details>
+
+  <details class="demo-section" data-section="data">
+    <summary class="demo-section-header" aria-expanded="false">
+      <span>5. Среда и данные</span>
+      <svg class="icon demo-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
+    </summary>
+    <div class="demo-section-content">
+      <button type="button" id="demo-reset-snapshots" class="demo-btn demo-btn--block">Сбросить снапшоты</button>
+      <button type="button" id="demo-reset-history" class="demo-btn demo-btn--block">Очистить историю команд</button>
+      <button type="button" id="demo-restore-data" class="demo-btn demo-btn--block">Восстановить демо-данные</button>
+      <label class="demo-check">
+        <input type="checkbox" id="demo-storage-error">
+        <span>Имитировать ошибку localStorage</span>
+      </label>
+      <label class="demo-check">
+        <input type="checkbox" id="demo-offline">
+        <span>Имитировать оффлайн-режим</span>
+      </label>
+    </div>
+  </details>
+</section>
+</body>
+</html>
